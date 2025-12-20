@@ -1,4 +1,5 @@
 #include <SDL2/SDL.h>
+#include <SDL2/SDL_video.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
@@ -32,7 +33,7 @@ generate_vibrant_color() {    // this function create vibrant colors as range is
 void create_agents(Agent *pagents, int agents) {
   for (int i = 0; i < agents; ++i) {
     Uint64 color = generate_vibrant_color();
-    printf("0x%06lX\n", color);
+    // printf("0x%06lX\n", color);
     pagents[i] = (Agent){WIDTH / 2, HEIGHT / 2, color};
   }
 }
@@ -61,6 +62,9 @@ void move_agent(SDL_Surface *psurface, Agent *pagent) {
   for (int i = 0; i < SCALE; ++i) {
     pagent->x += v.vx;
     pagent->y += v.vy;
+    //wrap around width and height so it doesnot goes out of boundary
+    pagent->x = (pagent->x + WIDTH) % WIDTH;
+    pagent->y = (pagent->y + HEIGHT) % HEIGHT;
     // printf("x: %d, y:%d\n", pagent->x, pagent->y);
     SDL_FillRect(psurface,
                  &(SDL_Rect){pagent->x, pagent->y, AGENT_PIXEL, AGENT_PIXEL},
@@ -101,6 +105,13 @@ int main(int argc, const char *argv[]) {
   }
 
   srand(time(NULL));
+
+  // initialize before creating windows
+  if (SDL_Init(SDL_INIT_VIDEO) != 0) {
+    fprintf(stderr, "Sdl intialize failed:%s\n", SDL_GetError());
+    return -1;
+  }
+
   // creating sdl window
   SDL_Window *window =
       SDL_CreateWindow("Random Walk", SDL_WINDOWPOS_CENTERED,
@@ -168,4 +179,7 @@ int main(int argc, const char *argv[]) {
   }
   // freeing allocated memory
   free(pagents);
+  SDL_DestroyWindowSurface(window);
+  SDL_DestroyWindow(window);
+  SDL_Quit();
 }
